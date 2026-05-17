@@ -1,13 +1,12 @@
 import axios from 'axios'
 
-// All API calls go through this instance
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api/v1'
+
 const api = axios.create({
-  baseURL: 'http://localhost:4000/api/v1',
-  withCredentials: true,   // send the refreshToken cookie on every request
+  baseURL: BASE_URL,
+  withCredentials: true,
 })
 
-// Request interceptor
-// Attach the access token to every outgoing request
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('accessToken')
   if (token) {
@@ -16,10 +15,8 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Response interceptor
-// If we get a 401, try to refresh the token once, then retry
 let isRefreshing = false
-let failedQueue  = []   // requests that arrived while refresh was in flight
+let failedQueue  = []
 
 const processQueue = (error, token = null) => {
   failedQueue.forEach((prom) => {
@@ -30,15 +27,13 @@ const processQueue = (error, token = null) => {
 }
 
 api.interceptors.response.use(
-  (response) => response,   // 2xx - pass through unchanged
+  (response) => response,
 
   async (error) => {
     const originalRequest = error.config
 
-    // Only intercept 401s that haven't already been retried
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isRefreshing) {
-        // Another refresh is already in flight; queue this request
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject })
         }).then((token) => {
@@ -52,27 +47,22 @@ api.interceptors.response.use(
 
       try {
         const { data } = await axios.post(
-          'http://localhost:4000/api/v1/auth/refresh',
+          `${BASE_URL}/auth/refresh`,
           {},
-          { withCredentials: true }   // sends the HttpOnly refresh cookie
+          { withCredentials: true }
         )
 
         const newToken = data.data.accessToken
         localStorage.setItem('accessToken', newToken)
-
         processQueue(null, newToken)
 
-        // Retry the original request with the new token
         originalRequest.headers.Authorization = `Bearer ${newToken}`
         return api(originalRequest)
       } catch (refreshError) {
         processQueue(refreshError, null)
-        // Refresh failed => clear everything and send user to login
         localStorage.removeItem('accessToken')
         const onAuthPage = ['/login', '/register'].includes(window.location.pathname)
-        if (!onAuthPage) {
-        window.location.href = '/login'
-        }
+        if (!onAuthPage) window.location.href = '/login'
         return Promise.reject(refreshError)
       } finally {
         isRefreshing = false

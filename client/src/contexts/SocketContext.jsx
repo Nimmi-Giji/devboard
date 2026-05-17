@@ -20,7 +20,7 @@ export const SocketProvider = ({ children }) => {
 
     const token = localStorage.getItem('accessToken')
 
-    socketRef.current = io('http://localhost:4000', {
+    socketRef.current = io( import.meta.env.VITE_SOCKET_URL ?? 'http://localhost:4000',{
       auth: { token },
       // Automatically try to reconnect with exponential backoff
       reconnection: true,

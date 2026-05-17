@@ -2,7 +2,7 @@
 
 A full-stack, real-time collaborative issue tracker built with React, Node.js, PostgreSQL, Socket.IO, and Redis.
 
-![DevBoard Kanban Board](https://placehold.co/900x450/1e293b/94a3b8?text=DevBoard+Kanban+Board)
+<!-- ![DevBoard Kanban Board](https://placehold.co/900x450/1e293b/94a3b8?text=DevBoard+Kanban+Board) -->
 
 ---
 
@@ -143,119 +143,6 @@ Clients join a project room with `join:project` and receive:
 
 ---
 
-## Deployment
-
-See the [Deployment Guide](#deployment-guide) section below.
-
----
-
-## Deployment Guide
-
-### Backend — Railway
-
-1. Push your repo to GitHub.
-2. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo** → select `devboard`.
-3. Set the **root directory** to `server`.
-4. Add a **PostgreSQL** plugin and a **Redis** plugin from the Railway dashboard.
-5. Railway auto-populates `DATABASE_URL` and `REDIS_URL`. Add the remaining environment variables under **Variables**:
-
-```
-NODE_ENV=production
-JWT_ACCESS_SECRET=...
-JWT_REFRESH_SECRET=...
-JWT_ACCESS_EXPIRES_IN=15m
-JWT_REFRESH_EXPIRES_IN=7d
-CLIENT_URL=https://your-vercel-app.vercel.app
-```
-
-6. Under **Settings → Deploy**, set the start command to:
-   ```
-   npx prisma migrate deploy && node index.js
-   ```
-7. Railway gives you a public URL like `https://devboard-api.up.railway.app`. Copy it.
-
-### Frontend — Vercel
-
-1. Go to [vercel.com](https://vercel.com) → **New Project** → import your GitHub repo.
-2. Set **Root Directory** to `client`.
-3. Add environment variables:
-
-```
-VITE_API_URL=https://devboard-api.up.railway.app/api/v1
-VITE_SOCKET_URL=https://devboard-api.up.railway.app
-```
-
-4. Update your axios base URL and socket URL in the client to read from these env vars:
-
-**`client/src/api/axios.js`** — change:
-```js
-baseURL: import.meta.env.VITE_API_URL
-```
-
-**`client/src/contexts/SocketContext.jsx`** — change:
-```js
-const socket = io(import.meta.env.VITE_SOCKET_URL, { ... })
-```
-
-5. Deploy. Vercel gives you a URL — paste it into Railway's `CLIENT_URL` variable.
-
-### Pricing reality check (May 2026)
-
-| Service | Free tier | Notes |
-|---|---|---|
-| **Railway** | $5 one-time trial credit, then $1/mo free tier | Free tier: 0.5 GB RAM, 1 vCPU. PostgreSQL + Redis plugins count toward usage. Hobby plan ($5/mo) recommended for anything persistent. |
-| **Vercel** | Generous permanent free tier | Frontend static hosting is effectively free for personal projects. |
-| **Cloudinary** | 25 credits/month permanently free | 25 GB storage + 25 GB bandwidth + 25,000 transformations. No credit card required. More than enough for a portfolio project. |
-
-**Honest advice:** Railway's free tier will pause your services when the $1/month credit runs out (roughly a few days of light usage). For a portfolio project you want live 24/7, the **Hobby plan at $5/month** is the practical minimum. Vercel and Cloudinary are genuinely free for this scale.
-
----
-
-## Changing the Browser Tab Name
-
-Open `client/index.html` and update the `<title>` tag:
-
-```html
-<head>
-  <meta charset="UTF-8" />
-  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DevBoard</title>   <!-- ← change this -->
-</head>
-```
-
-To set per-page titles dynamically (e.g. show the issue title in the tab), install `react-helmet-async`:
-
-```bash
-npm install react-helmet-async
-```
-
-Wrap your app in `main.jsx`:
-```jsx
-import { HelmetProvider } from 'react-helmet-async'
-
-<HelmetProvider>
-  <App />
-</HelmetProvider>
-```
-
-Then in any page:
-```jsx
-import { Helmet } from 'react-helmet-async'
-
-// Inside IssuePage return:
-<Helmet>
-  <title>{issue.title} · DevBoard</title>
-</Helmet>
-
-// Inside BoardPage return:
-<Helmet>
-  <title>{project?.name} · DevBoard</title>
-</Helmet>
-```
-
----
-
 ## Environment Variables Reference
 
 ### Server (`server/.env`)
@@ -290,7 +177,7 @@ import { Helmet } from 'react-helmet-async'
 - Rate limiting on auth routes (5 req/min per IP)
 - Helmet.js sets security headers on every response
 - CORS restricted to known CLIENT_URL origin
-- RBAC enforced at middleware layer — every route checks role
+- RBAC enforced at middleware layer
 - SQL injection impossible via Prisma parameterised queries
 - File uploads restricted by MIME type and size (10 MB max)
 
